@@ -1,0 +1,116 @@
+{
+    "name": "leadsecond",
+    "flow": [
+        {
+            "id": 1,
+            "module": "supabase:searchRows",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": null
+            },
+            "mapper": {
+                "limit": "10",
+                "table": "leads-flow",
+                "search": [
+                    [
+                        {
+                            "a": "status",
+                            "b": "replied",
+                            "o": "text:eq."
+                        },
+                        {
+                            "a": "followup_due_at",
+                            "b": "{{formatDate(now; \"YYYY-MM-DDTHH:mm:ss\"; \"UTC\")}}Z",
+                            "o": "date:lte."
+                        }
+                    ]
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                }
+            }
+        },
+        {
+            "id": 3,
+            "module": "google-email:sendAnEmail",
+            "version": 4,
+            "parameters": {
+                "__IMTCONN__": null
+            },
+            "filter": {
+                "name": "lead exist ?",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{1.id}}",
+                            "o": "exist"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "to": [
+                    "YOUR_NOTIFICATION_EMAIL"
+                ],
+                "content": "leads follow up date is today \nname:{{1.name}}\nemail:{{1.email}}",
+                "subject": "follow-up-due",
+                "bodyType": "rawHtml"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            }
+        },
+        {
+            "id": 4,
+            "module": "supabase:makeAnApiCall",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": null
+            },
+            "mapper": {
+                "url": "/rest/v1/leads-flow?id=eq.{{1.id}}",
+                "body": "{\n  \"status\": \"followup_sent\"\n}",
+                "method": "PATCH",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 600,
+                    "y": 0
+                }
+            }
+        }
+    ],
+    "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu1.make.com",
+        "notes": []
+    }
+}
